@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code to Kubernetes – interactive pipeline</title>
+<style>
+  :root { --bg:#fff; --fg:#0f172a; --muted:#475569; --card:#f8fafc; --line:#cbd5e1; --k8s:#326CE5; --ok:#16a34a; --bad:#dc2626; --hl:#fde68a; --code:#0f172a; --codefg:#e2e8f0; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b1120; --fg:#e2e8f0; --muted:#94a3b8; --card:#111a2e; --line:#334155; --hl:#854d0e; } }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:16px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .sub { margin:0 0 12px; font-size:13px; color:var(--muted); }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  button { font:inherit; font-size:13px; border-radius:8px; padding:6px 12px; cursor:pointer; border:1px solid var(--k8s); background:var(--k8s); color:#fff; }
+  button.ghost { background:transparent; color:var(--k8s); }
+  button.bad { background:var(--bad); border-color:var(--bad); }
+  .lanes { display:grid; gap:10px; }
+  .lane { border:1.5px solid var(--line); border-radius:12px; padding:8px 10px; background:var(--card); }
+  .lane h2 { margin:0 0 6px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .st { flex:1 1 120px; min-width:110px; text-align:center; border:1.5px solid var(--k8s); background:var(--bg); border-radius:10px; padding:7px 6px; transition: background .3s, transform .3s, border-color .3s; }
+  .st b { display:block; font-size:13px; }
+  .st span { font-size:11px; color:var(--muted); }
+  .st.active { background:var(--hl); transform:scale(1.05); }
+  .st.done { border-color:var(--ok); }
+  .st.fail { border-color:var(--bad); background: color-mix(in srgb, var(--bad) 18%, var(--bg)); }
+  .arrow { color:var(--muted); font-size:14px; }
+  .pods { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-top:6px; }
+  .pod { font-size:11px; padding:3px 7px; border-radius:6px; border:1.5px solid var(--ok); }
+  .pod.new { border-style:dashed; }
+  .pod.down { border-color:var(--bad); color:var(--bad); text-decoration:line-through; }
+  #info { margin-top:14px; border-left:4px solid var(--k8s); background:var(--card); border-radius:6px; padding:10px 12px; font-size:14px; min-height:96px; }
+  #info.fail { border-color:var(--bad); }
+  pre { margin:8px 0 0; background:var(--code); color:var(--codefg); padding:8px 10px; border-radius:6px; font-size:12px; overflow-x:auto; }
+  .progress { height:4px; background:var(--line); border-radius:4px; overflow:hidden; margin-bottom:10px; }
+  .progress > div { height:100%; width:0; background:var(--k8s); transition: width .4s; }
+</style>
+</head>
+<body>
+  <h1>From a git push to a running Pod: interactive</h1>
+  <p class="sub">Play a release and watch each stage, with the exact command that runs. Then try a broken release to see why Kubernetes keeps serving the old version.</p>
+  <div class="controls">
+    <button id="play">▶ Play a good release</button>
+    <button id="fail" class="bad">▶ Play a broken release</button>
+    <button id="next" class="ghost">Next step</button>
+    <button id="reset" class="ghost">Reset</button>
+  </div>
+  <div class="progress"><div id="bar"></div></div>
+
+  <div class="lanes">
+    <div class="lane"><h2>Developer + GitHub</h2>
+      <div class="row">
+        <div class="st" id="s-code"><b>Write code</b><span>feature branch</span></div><span class="arrow">→</span>
+        <div class="st" id="s-pr"><b>Pull Request</b><span>review + checks</span></div><span class="arrow">→</span>
+        <div class="st" id="s-merge"><b>Merge to main</b><span>protected branch</span></div>
+      </div>
+    </div>
+    <div class="lane"><h2>GitHub Actions (CI/CD)</h2>
+      <div class="row">
+        <div class="st" id="s-test"><b>Test</b><span>npm test</span></div><span class="arrow">→</span>
+        <div class="st" id="s-build"><b>Build image</b><span>tag = git SHA</span></div><span class="arrow">→</span>
+        <div class="st" id="s-push"><b>Push to ECR</b><span>OIDC role</span></div><span class="arrow">→</span>
+        <div class="st" id="s-deploy"><b>Deploy</b><span>kubectl apply</span></div>
+      </div>
+    </div>
+    <div class="lane"><h2>AWS: Amazon EKS</h2>
+      <div class="row">
+        <div class="st" id="s-api"><b>kube-apiserver</b><span>stores in etcd</span></div><span class="arrow">→</span>
+        <div class="st" id="s-sched"><b>scheduler</b><span>picks nodes</span></div><span class="arrow">→</span>
+        <div class="st" id="s-kubelet"><b>kubelet</b><span>pulls from ECR</span></div><span class="arrow">→</span>
+        <div class="st" id="s-ready"><b>Readiness probe</b><span>/healthz</span></div>
+      </div>
+      <div class="pods" id="pods"></div>
+    </div>
+    <div class="lane"><h2>Users</h2>
+      <div class="row">
+        <div class="st" id="s-user"><b>Users</b><span>api.example.com</span></div><span class="arrow">→</span>
+        <div class="st" id="s-alb"><b>Route 53 → ALB</b><span>from the Ingress</span></div><span class="arrow">→</span>
+        <div class="st" id="s-svc"><b>Service</b><span>ready Pods only</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="info" aria-live="polite">Press <b>Play</b> to start.</div>
+
+<script>
+  const GOOD = [
+    ["s-code", "A developer creates a branch and changes the code.", "git checkout -b feature/add-delete\ngit commit -am \"feat: delete endpoint\"\ngit push -u origin feature/add-delete"],
+    ["s-pr", "A Pull Request is opened. GitHub Actions runs the test job on it and a teammate reviews.", "on: pull_request  →  job: test"],
+    ["s-test", "Tests run on a clean Linux runner. A failing test blocks the merge.", "npm ci\nnpm test"],
+    ["s-merge", "The PR is merged into the protected main branch. This push triggers build and deploy.", "on: push: branches: [main]"],
+    ["s-build", "Docker builds an immutable image tagged with the commit SHA, so every Pod is traceable to a commit.", "docker build -t <account>.dkr.ecr.ap-south-1.amazonaws.com/task-api:3f9c2ab ."],
+    ["s-push", "The job assumes the AWS role through OIDC (no stored keys), logs in to ECR and pushes the image.", "aws-actions/configure-aws-credentials@v4\naws-actions/amazon-ecr-login@v2\ndocker push …/task-api:3f9c2ab"],
+    ["s-deploy", "The deploy job writes the new image into the manifest and applies it to EKS.", "aws eks update-kubeconfig --name demo-cluster\nsed -i \"s|IMAGE_PLACEHOLDER|$IMAGE|\" k8s/deployment.yaml\nkubectl apply -f k8s/"],
+    ["s-api", "kube-apiserver checks the role's EKS access entry, validates the Deployment and saves it in etcd. The Deployment controller creates a new ReplicaSet.", "kubectl -n task-api rollout status deployment/task-api"],
+    ["s-sched", "The scheduler places each new Pod on a node with enough CPU and memory (from resources.requests).", null],
+    ["s-kubelet", "The kubelet on that node tells containerd to pull the image from ECR and start the container.", "Events: Pulling image …/task-api:3f9c2ab  →  Started container task-api"],
+    ["s-ready", "The readiness probe passes, so the new Pod joins the Service. Only then is one old Pod removed (maxUnavailable: 0). This repeats until all 3 Pods run v2.", "readinessProbe: httpGet /healthz :3000"],
+    ["s-svc", "The Service now sends traffic only to the new, ready Pods. The pipeline turns green.", "deployment \"task-api\" successfully rolled out"],
+    ["s-alb", "The ALB created from the Ingress routes HTTPS traffic straight to Pod IPs.", null],
+    ["s-user", "Users get v2 with zero downtime. The HPA adds Pods if CPU goes above 70%.", "kubectl -n task-api get hpa"]
+  ];
+  const BAD = GOOD.slice(0, 10).concat([
+    ["s-ready", "The new container crashes on start (a missing env variable), so the readiness probe never passes: CrashLoopBackOff. Because maxUnavailable is 0, NO old Pod is removed.", "kubectl -n task-api get pods\ntask-api-7c9…   0/1   CrashLoopBackOff", true],
+    ["s-deploy", "`kubectl rollout status` times out after 180s, so the pipeline fails and the team is alerted. Users never noticed: the 3 old Pods kept serving.", "error: timed out waiting for the condition", true],
+    ["s-svc", "Roll back in one command (or fix the bug and push a new commit). Kubernetes restores the previous ReplicaSet.", "kubectl -n task-api rollout undo deployment/task-api"],
+    ["s-user", "Lesson: probes + rolling updates + `rollout status` in CI turn a bad release into a red pipeline instead of an outage.", null]
+  ]);
+  const ids = [...new Set(GOOD.map((s) => s[0]))];
+  const info = document.getElementById("info"), bar = document.getElementById("bar"), podsEl = document.getElementById("pods");
+  let steps = GOOD, i = -1, timer = null;
+
+  function pods(kind) {
+    const v1 = ['<span class="pod">v1</span>', '<span class="pod">v1</span>', '<span class="pod">v1</span>'];
+    const map = {
+      start: v1,
+      rolling: ['<span class="pod new">v2 starting</span>', ...v1],
+      done: ['<span class="pod">v2</span>', '<span class="pod">v2</span>', '<span class="pod">v2</span>'],
+      broken: ['<span class="pod down">v2 CrashLoop</span>', ...v1],
+    };
+    podsEl.innerHTML = (map[kind] || v1).join("");
+  }
+  function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]); }
+  function render() {
+    ids.forEach((id) => document.getElementById(id).classList.remove("active", "done", "fail"));
+    steps.slice(0, i).forEach((s) => document.getElementById(s[0]).classList.add(s[3] ? "fail" : "done"));
+    const [id, text, cmd, failed] = steps[i];
+    const el = document.getElementById(id);
+    el.classList.add(failed ? "fail" : "active");
+    info.className = failed ? "fail" : "";
+    info.innerHTML = `<b>Step ${i + 1}/${steps.length}.</b> ${esc(text).replace(/`([^`]+)`/g, "<code>$1</code>")}` + (cmd ? `<pre>${esc(cmd)}</pre>` : "");
+    bar.style.width = `${((i + 1) / steps.length) * 100}%`;
+    const kubeletAt = steps.findIndex((s) => s[0] === "s-kubelet");
+    if (steps === BAD) pods(i < kubeletAt ? "start" : i === kubeletAt ? "rolling" : "broken");
+    else pods(i < kubeletAt ? "start" : i === kubeletAt ? "rolling" : "done");
+  }
+  function stop() { clearInterval(timer); timer = null; }
+  function play(list) {
+    stop(); steps = list; i = 0; render();
+    timer = setInterval(() => { if (i + 1 >= steps.length) return stop(); i++; render(); }, 2600);
+  }
+  document.getElementById("play").onclick = () => play(GOOD);
+  document.getElementById("fail").onclick = () => play(BAD);
+  document.getElementById("next").onclick = () => { stop(); i = (i + 1) % steps.length; render(); };
+  document.getElementById("reset").onclick = () => {
+    stop(); i = -1; steps = GOOD; bar.style.width = "0";
+    ids.forEach((id) => document.getElementById(id).classList.remove("active", "done", "fail"));
+    info.className = ""; info.innerHTML = "Press <b>Play</b> to start."; pods("start");
+  };
+  pods("start");
+</script>
+</body>
+</html>

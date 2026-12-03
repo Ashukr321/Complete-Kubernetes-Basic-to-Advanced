@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Kubernetes cluster architecture</title>
+  <desc id="d">kubectl talks to the kube-apiserver in the control plane. The control plane holds etcd, the scheduler, the controller manager and the cloud controller manager. Worker nodes run kubelet, kube-proxy, a container runtime and Pods with containers. Users reach Pods through kube-proxy and Services.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#475569"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#326CE5"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="760" rx="20" fill="#ffffff"/>
+  <text x="600" y="42" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">Kubernetes Cluster Architecture</text>
+
+  <!-- kubectl -->
+  <rect x="30" y="140" width="170" height="90" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+  <text x="115" y="178" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">kubectl</text>
+  <text x="115" y="202" text-anchor="middle" font-size="13" fill="#475569">You · YAML files</text>
+  <path d="M200 160 L468 140" stroke="#326CE5" stroke-width="2.5" fill="none" marker-end="url(#ab)"/>
+  <text x="300" y="138" font-size="12" fill="#326CE5">REST / HTTPS</text>
+
+  <!-- Control plane -->
+  <rect x="250" y="70" width="700" height="270" rx="16" fill="#eef3fd" stroke="#326CE5" stroke-width="2"/>
+  <text x="270" y="96" font-size="15" font-weight="700" fill="#326CE5">CONTROL PLANE (Master Node)</text>
+
+  <rect x="470" y="110" width="260" height="62" rx="10" fill="#326CE5"/>
+  <text x="600" y="138" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">kube-apiserver</text>
+  <text x="600" y="158" text-anchor="middle" font-size="12" fill="#dbe6fb">front door of the cluster</text>
+
+  <!-- etcd cylinder -->
+  <path d="M790 118 v48 a55 10 0 0 0 110 0 v-48" fill="#ffffff" stroke="#326CE5" stroke-width="2"/>
+  <ellipse cx="845" cy="118" rx="55" ry="10" fill="#dbe6fb" stroke="#326CE5" stroke-width="2"/>
+  <text x="845" y="150" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">etcd</text>
+  <text x="845" y="168" text-anchor="middle" font-size="11" fill="#475569">cluster state</text>
+  <path d="M732 141 L786 141" stroke="#475569" stroke-width="2" marker-start="url(#a)" marker-end="url(#a)"/>
+
+  <rect x="270" y="225" width="200" height="80" rx="10" fill="#ffffff" stroke="#326CE5" stroke-width="2"/>
+  <text x="370" y="258" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">kube-scheduler</text>
+  <text x="370" y="280" text-anchor="middle" font-size="12" fill="#475569">picks a node for new Pods</text>
+
+  <rect x="490" y="225" width="220" height="80" rx="10" fill="#ffffff" stroke="#326CE5" stroke-width="2"/>
+  <text x="600" y="258" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">kube-controller-manager</text>
+  <text x="600" y="280" text-anchor="middle" font-size="12" fill="#475569">desired = actual state</text>
+
+  <rect x="730" y="225" width="200" height="80" rx="10" fill="#ffffff" stroke="#326CE5" stroke-width="2"/>
+  <text x="830" y="258" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">cloud-controller-mgr</text>
+  <text x="830" y="280" text-anchor="middle" font-size="12" fill="#475569">talks to the cloud API</text>
+
+  <path d="M370 225 L520 174" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M600 225 L600 174" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M830 225 L680 174" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+
+  <!-- Cloud provider -->
+  <rect x="990" y="225" width="180" height="80" rx="12" fill="#fff7ed" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="1080" y="258" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Cloud Provider</text>
+  <text x="1080" y="280" text-anchor="middle" font-size="12" fill="#475569">LBs · disks · VMs</text>
+  <path d="M930 265 L986 265" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#a)"/>
+
+  <!-- API server to kubelets -->
+  <path d="M560 172 C 520 330, 400 360, 380 448" stroke="#326CE5" stroke-width="2.5" fill="none" marker-start="url(#ab)" marker-end="url(#ab)"/>
+  <path d="M640 172 C 680 330, 800 360, 820 448" stroke="#326CE5" stroke-width="2.5" fill="none" marker-start="url(#ab)" marker-end="url(#ab)"/>
+
+  <!-- Worker nodes -->
+  <g>
+    <rect x="250" y="400" width="340" height="320" rx="16" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+    <text x="270" y="426" font-size="15" font-weight="700" fill="#334155">WORKER NODE 1</text>
+    <rect x="270" y="450" width="145" height="52" rx="9" fill="#ffffff" stroke="#326CE5" stroke-width="2"/>
+    <text x="342" y="481" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">kubelet</text>
+    <rect x="425" y="450" width="145" height="52" rx="9" fill="#ffffff" stroke="#326CE5" stroke-width="2"/>
+    <text x="497" y="481" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">kube-proxy</text>
+    <rect x="270" y="512" width="300" height="40" rx="9" fill="#e2e8f0"/>
+    <text x="420" y="537" text-anchor="middle" font-size="13" fill="#334155">container runtime (containerd)</text>
+    <rect x="270" y="566" width="140" height="134" rx="12" fill="#e9fbe9" stroke="#16a34a" stroke-width="2"/>
+    <text x="340" y="590" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Pod</text>
+    <rect x="285" y="604" width="110" height="38" rx="7" fill="#ffffff" stroke="#16a34a"/>
+    <text x="340" y="628" text-anchor="middle" font-size="12" fill="#0f172a">container</text>
+    <rect x="285" y="650" width="110" height="34" rx="7" fill="#ffffff" stroke="#16a34a" stroke-dasharray="4 3"/>
+    <text x="340" y="672" text-anchor="middle" font-size="12" fill="#475569">volume</text>
+    <rect x="430" y="566" width="140" height="134" rx="12" fill="#e9fbe9" stroke="#16a34a" stroke-width="2"/>
+    <text x="500" y="590" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Pod</text>
+    <rect x="445" y="604" width="110" height="38" rx="7" fill="#ffffff" stroke="#16a34a"/>
+    <text x="500" y="628" text-anchor="middle" font-size="12" fill="#0f172a">container</text>
+  </g>
+  <g>
+    <rect x="610" y="400" width="340" height="320" rx="16" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+    <text x="630" y="426" font-size="15" font-weight="700" fill="#334155">WORKER NODE 2</text>
+    <rect x="745" y="450" width="145" height="52" rx="9" fill="#ffffff" stroke="#326CE5" stroke-width="2"/>
+    <text x="817" y="481" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">kubelet</text>
+    <rect x="630" y="450" width="105" height="52" rx="9" fill="#ffffff" stroke="#326CE5" stroke-width="2"/>
+    <text x="682" y="481" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">kube-proxy</text>
+    <rect x="630" y="512" width="300" height="40" rx="9" fill="#e2e8f0"/>
+    <text x="780" y="537" text-anchor="middle" font-size="13" fill="#334155">container runtime (containerd)</text>
+    <rect x="630" y="566" width="140" height="134" rx="12" fill="#e9fbe9" stroke="#16a34a" stroke-width="2"/>
+    <text x="700" y="590" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Pod</text>
+    <rect x="645" y="604" width="110" height="38" rx="7" fill="#ffffff" stroke="#16a34a"/>
+    <text x="700" y="628" text-anchor="middle" font-size="12" fill="#0f172a">container</text>
+    <rect x="645" y="650" width="110" height="38" rx="7" fill="#ffffff" stroke="#16a34a"/>
+    <text x="700" y="674" text-anchor="middle" font-size="12" fill="#0f172a">sidecar</text>
+    <rect x="790" y="566" width="140" height="134" rx="12" fill="#e9fbe9" stroke="#16a34a" stroke-width="2"/>
+    <text x="860" y="590" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Pod</text>
+    <rect x="805" y="604" width="110" height="38" rx="7" fill="#ffffff" stroke="#16a34a"/>
+    <text x="860" y="628" text-anchor="middle" font-size="12" fill="#0f172a">container</text>
+  </g>
+
+  <!-- Users -->
+  <circle cx="1080" cy="520" r="52" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2"/>
+  <text x="1080" y="516" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Users</text>
+  <text x="1080" y="536" text-anchor="middle" font-size="12" fill="#475569">internet traffic</text>
+  <path d="M1028 505 C 980 420, 640 420, 600 470" stroke="#475569" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+  <path d="M600 470 L572 474" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M1028 520 C 1000 520, 980 476, 735 476" stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="1080" y="600" text-anchor="middle" font-size="12" fill="#475569">via Service →</text>
+  <text x="1080" y="616" text-anchor="middle" font-size="12" fill="#475569">kube-proxy rules</text>
+
+  <!-- Legend -->
+  <text x="30" y="420" font-size="13" font-weight="700" fill="#0f172a">Legend</text>
+  <rect x="30" y="432" width="16" height="16" rx="3" fill="#326CE5"/><text x="54" y="445" font-size="12" fill="#334155">K8s component</text>
+  <rect x="30" y="458" width="16" height="16" rx="3" fill="#e9fbe9" stroke="#16a34a"/><text x="54" y="471" font-size="12" fill="#334155">Pod (your app)</text>
+  <path d="M30 492 h16" stroke="#326CE5" stroke-width="2.5"/><text x="54" y="496" font-size="12" fill="#334155">API calls</text>
+  <path d="M30 516 h16" stroke="#475569" stroke-width="2" stroke-dasharray="5 4"/><text x="54" y="520" font-size="12" fill="#334155">traffic / cloud</text>
+</svg>
