@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes Architecture – interactive</title>
+<style>
+  :root { --bg:#ffffff; --fg:#0f172a; --muted:#475569; --card:#f8fafc; --line:#cbd5e1; --k8s:#326CE5; --pod:#16a34a; --hl:#fde68a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0b1120; --fg:#e2e8f0; --muted:#94a3b8; --card:#111a2e; --line:#334155; --hl:#854d0e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg); padding:16px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  p.sub { margin:0 0 12px; color:var(--muted); font-size:13px; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  button { font:inherit; font-size:13px; border:1px solid var(--k8s); background:var(--k8s); color:#fff; border-radius:8px; padding:6px 12px; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--k8s); }
+  .grid { display:grid; grid-template-columns: 120px 1fr; gap:12px; }
+  .zone { border:2px solid var(--k8s); border-radius:14px; padding:10px; background:var(--card); }
+  .zone.worker { border-color: var(--line); }
+  .zone h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--k8s); margin:0 0 8px; }
+  .zone.worker h2 { color:var(--muted); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .comp { flex:1 1 140px; border:1.5px solid var(--k8s); border-radius:10px; padding:8px; background:var(--bg); cursor:pointer; text-align:center; transition: background .25s, transform .25s, box-shadow .25s; }
+  .comp b { display:block; font-size:14px; }
+  .comp span { font-size:11px; color:var(--muted); }
+  .comp.pod { border-color: var(--pod); }
+  .comp:hover, .comp:focus-visible { transform: translateY(-2px); outline:none; box-shadow: 0 4px 12px rgba(50,108,229,.25); }
+  .comp.active { background: var(--hl); transform: scale(1.04); }
+  .side { display:flex; flex-direction:column; gap:12px; }
+  .side .comp { flex:none; }
+  .workers { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .workers { grid-template-columns: 1fr; } }
+  #info { margin-top:12px; border-left:4px solid var(--k8s); background:var(--card); padding:10px 12px; border-radius:6px; font-size:14px; min-height:64px; }
+  #info b { color: var(--k8s); }
+</style>
+</head>
+<body>
+  <h1>Kubernetes architecture – interactive</h1>
+  <p class="sub">Click any component to learn what it does, or play the <code>kubectl apply</code> flow step by step.</p>
+  <div class="controls">
+    <button id="play">▶ Play "kubectl apply" flow</button>
+    <button id="next" class="ghost">Next step</button>
+    <button id="reset" class="ghost">Reset</button>
+  </div>
+
+  <div class="grid">
+    <div class="side">
+      <div class="comp" tabindex="0" data-id="kubectl"><b>kubectl</b><span>you + YAML</span></div>
+      <div class="comp" tabindex="0" data-id="users"><b>Users</b><span>internet</span></div>
+      <div class="comp" tabindex="0" data-id="cloud"><b>Cloud API</b><span>LB, disks</span></div>
+    </div>
+    <div>
+      <div class="zone">
+        <h2>Control plane (master node)</h2>
+        <div class="row">
+          <div class="comp" tabindex="0" data-id="api"><b>kube-apiserver</b><span>front door</span></div>
+          <div class="comp" tabindex="0" data-id="etcd"><b>etcd</b><span>cluster state</span></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div class="comp" tabindex="0" data-id="sched"><b>kube-scheduler</b><span>places Pods</span></div>
+          <div class="comp" tabindex="0" data-id="cm"><b>controller-manager</b><span>reconciles</span></div>
+          <div class="comp" tabindex="0" data-id="ccm"><b>cloud-controller-mgr</b><span>cloud glue</span></div>
+        </div>
+      </div>
+      <div class="workers">
+        <div class="zone worker">
+          <h2>Worker node 1</h2>
+          <div class="row">
+            <div class="comp" tabindex="0" data-id="kubelet"><b>kubelet</b><span>node agent</span></div>
+            <div class="comp" tabindex="0" data-id="proxy"><b>kube-proxy</b><span>networking</span></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="comp" tabindex="0" data-id="runtime"><b>container runtime</b><span>containerd</span></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="comp pod" tabindex="0" data-id="pod"><b>Pod</b><span>your container</span></div>
+          </div>
+        </div>
+        <div class="zone worker">
+          <h2>Worker node 2</h2>
+          <div class="row">
+            <div class="comp" tabindex="0" data-id="kubelet"><b>kubelet</b><span>node agent</span></div>
+            <div class="comp" tabindex="0" data-id="proxy"><b>kube-proxy</b><span>networking</span></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="comp" tabindex="0" data-id="runtime"><b>container runtime</b><span>containerd</span></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="comp pod" tabindex="0" data-id="pod"><b>Pod</b><span>your container</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="info" aria-live="polite">Click a component…</div>
+
+<script>
+  const INFO = {
+    kubectl: "<b>kubectl</b> – the CLI you use. It turns your command or YAML file into an HTTPS request to the kube-apiserver. It does no work itself.",
+    users: "<b>Users</b> – traffic from the internet reaches your Pods through a <b>Service</b> (LoadBalancer / NodePort), routed by kube-proxy rules on each node.",
+    cloud: "<b>Cloud provider API</b> – AWS / Azure / GCP. The cloud-controller-manager asks it for load balancers, disks and node info.",
+    api: "<b>kube-apiserver</b> – the front door. Every read/write (kubectl, kubelets, controllers) goes through it. It validates requests and stores objects in etcd.",
+    etcd: "<b>etcd</b> – a consistent key-value store holding the whole cluster state (all objects). Back it up – losing etcd means losing the cluster's config.",
+    sched: "<b>kube-scheduler</b> – watches for new Pods without a node and picks the best worker node (free CPU/memory, affinity rules, taints).",
+    cm: "<b>kube-controller-manager</b> – runs control loops (Deployment, ReplicaSet, Node…). If you want 3 replicas and 2 run, it creates 1 more.",
+    ccm: "<b>cloud-controller-manager</b> – cloud-specific controllers: creates cloud load balancers for Services, attaches volumes, tracks node VMs.",
+    kubelet: "<b>kubelet</b> – the agent on each worker node. Gets Pod specs from the API server, tells the runtime to start containers, reports health back.",
+    proxy: "<b>kube-proxy</b> – maintains network rules (iptables/IPVS) on the node so traffic to a Service IP reaches a healthy Pod.",
+    runtime: "<b>Container runtime</b> – actually pulls images and runs containers (containerd or CRI-O; Docker-built images work everywhere).",
+    pod: "<b>Pod</b> – smallest deployable unit: one or more containers sharing network (localhost) and volumes. Ephemeral – replaced, not repaired."
+  };
+  const STEPS = [
+    ["kubectl", "1. You run <code>kubectl apply -f deployment.yaml</code>. kubectl sends the desired state to the API server."],
+    ["api", "2. kube-apiserver authenticates, validates and accepts the Deployment object."],
+    ["etcd", "3. The object is saved in etcd – it is now the cluster's desired state."],
+    ["cm", "4. The Deployment & ReplicaSet controllers see '3 replicas wanted, 0 exist' and create 3 Pod objects (no node yet)."],
+    ["sched", "5. kube-scheduler picks a worker node for each unscheduled Pod and writes that choice back via the API server."],
+    ["kubelet", "6. The kubelet on the chosen node sees a Pod assigned to it."],
+    ["runtime", "7. kubelet asks the container runtime to pull the image and start the container."],
+    ["pod", "8. The Pod is Running ✅. kubelet reports status back; controllers keep watching and replace it if it dies."],
+    ["proxy", "9. A Service + kube-proxy rules route user traffic to the healthy Pods."]
+  ];
+  const info = document.getElementById("info");
+  const comps = [...document.querySelectorAll(".comp")];
+  let step = -1, timer = null;
+
+  function highlight(id) {
+    comps.forEach(c => c.classList.toggle("active", c.dataset.id === id));
+  }
+  function show(id) { highlight(id); info.innerHTML = INFO[id]; }
+  function goto(i) {
+    step = i;
+    const [id, text] = STEPS[i];
+    highlight(id);
+    info.innerHTML = text + "<br><small>" + INFO[id] + "</small>";
+  }
+  function stop() { clearInterval(timer); timer = null; }
+
+  comps.forEach(c => {
+    c.addEventListener("click", () => { stop(); show(c.dataset.id); });
+    c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stop(); show(c.dataset.id); } });
+  });
+  document.getElementById("next").onclick = () => { stop(); goto((step + 1) % STEPS.length); };
+  document.getElementById("reset").onclick = () => { stop(); step = -1; highlight(null); info.textContent = "Click a component…"; };
+  document.getElementById("play").onclick = () => {
+    stop(); goto(0);
+    timer = setInterval(() => { if (step + 1 >= STEPS.length) return stop(); goto(step + 1); }, 2200);
+  };
+</script>
+</body>
+</html>
